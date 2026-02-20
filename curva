@@ -1,0 +1,54 @@
+import bpy 
+import random
+import math # <--- AGREGADO: Necesario para funciones trigonométricas
+
+def crear_material(nombre, color_rgb):
+    mat = bpy.data.materials.new(name=nombre)
+    mat.diffuse_color = (*color_rgb, 1.0)
+    return mat
+
+def generar_escenario():
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+    
+    mat_pared_a = crear_material("ParedOscura", (0.1, 0.1, 0.1))
+    mat_pared_b = crear_material("ParedDetalle", (0.8, 0.2, 0.0))
+    
+    largo_pasillo = 10
+    ancho_pasillo = 4
+    radio_curva = 10 # <--- AGREGADO: Define qué tan amplia es la curva
+
+    for i in range(largo_pasillo):
+        # --- LÓGICA DE CURVA AGREGADA ---
+        angulo = i * 0.2 # Controla qué tanto gira cada bloque
+        x_curva = math.cos(angulo) * radio_curva
+        y_curva = math.sin(angulo) * radio_curva
+        
+        # Pared Izquierda (Se usa x_curva e y_curva en la locación)
+        # Se suma/resta el ancho al radio para separar las paredes
+        loc_izq_x = math.cos(angulo) * (radio_curva - ancho_pasillo)
+        loc_izq_y = math.sin(angulo) * (radio_curva - ancho_pasillo)
+        
+        bpy.ops.mesh.primitive_cube_add(location=(loc_izq_x, loc_izq_y, 1), rotation=(0,0,angulo))
+        pared_izq = bpy.context.active_object
+        
+        if i % 2 == 0: # Corregido de 1 % 2 a i % 2 para que funcione la lógica
+            pared_izq.data.materials.append(mat_pared_a)
+        else:
+            pared_izq.data.materials.append(mat_pared_b)
+            
+        pared_izq.scale.z = 1.5
+        
+        # Pared Derecha
+        loc_der_x = math.cos(angulo) * (radio_curva + ancho_pasillo)
+        loc_der_y = math.sin(angulo) * (radio_curva + ancho_pasillo)
+        
+        bpy.ops.mesh.primitive_cube_add(location=(loc_der_x, loc_der_y, 1), rotation=(0,0,angulo))
+        pared_der = bpy.context.active_object
+        pared_der.data.materials.append(mat_pared_a)
+        
+    # 5. Agregar un suelo (Ajustado para que cubra el área curva básica)
+    bpy.ops.mesh.primitive_plane_add(size=radio_curva * 1.5, location=(radio_curva, radio_curva, 0))
+    suelo = bpy.context.active_object
+
+generar_escenario()
